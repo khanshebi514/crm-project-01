@@ -1,6 +1,7 @@
 import DashboardCard from "./DashboardCard";
 
-export default function BusinessOverview() {
+export default function BusinessOverview({ stats }) {
+  console.log("BusinessOverview stats", stats);
   return (
     <section
       className="
@@ -8,21 +9,29 @@ export default function BusinessOverview() {
       gap-6
       md:grid-cols-2
       xl:grid-cols-4
-    "
+      "
     >
-      <DashboardCard title="Sales" value="Rs 0" description="Today's sales" />
+      <DashboardCard
+        title="Sales"
+        value={`Rs ${Number(stats.todaySales || 0).toLocaleString()}`}
+        description="Today's sales"
+      />
 
-      <DashboardCard title="Profit" value="Rs 0" description="Today's profit" />
+      <DashboardCard
+        title="Profit"
+        value={`Rs ${Number(stats.todayProfit || 0).toLocaleString()}`}
+        description="Today's profit"
+      />
 
       <DashboardCard
         title="Received"
-        value="Rs 0"
+        value={`Rs ${Number(stats.todayReceived || 0).toLocaleString()}`}
         description="Money collected"
       />
 
       <DashboardCard
         title="Due Amount"
-        value="Rs 0"
+        value={`Rs ${Number(stats.totalDue || 0).toLocaleString()}`}
         description="Pending payments"
       />
     </section>

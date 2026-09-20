@@ -15,16 +15,19 @@ export default function QuickActions() {
     {
       title: "Receive Payment",
       description: "Update customer balance",
+      action: () => router.push("/dashboard/customers"),
     },
 
     {
       title: "Add Customer",
       description: "Save customer details",
+      action: () => router.push("/dashboard/customers"),
     },
 
     {
       title: "Add Product",
       description: "Add a new item",
+      action: () => router.push("/dashboard/products"),
     },
   ];
 

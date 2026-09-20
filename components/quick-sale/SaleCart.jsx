@@ -92,58 +92,26 @@ export default function SaleCart({ cart = [], onUpdateQuantity, onRemove }) {
               </button>
             </div>
 
-            <div
-              className="
-                mt-4
-                flex
-                items-center
-                justify-between
-              "
-            >
-              <div
+            <div className="flex items-center gap-3">
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                value={item.quantity}
+                onChange={(e) => {
+                  const value = Number(e.target.value);
+
+                  onUpdateQuantity(item.id, value);
+                }}
                 className="
-                flex
-                items-center
-                gap-3
-              "
-              >
-                <button
-                  type="button"
-                  onClick={() => onUpdateQuantity(item.id, item.quantity - 1)}
-                  className="
-                    size-8
-                    rounded-md
-                    border
-                    border-border
-                  "
-                >
-                  -
-                </button>
-
-                <span>{item.quantity}</span>
-
-                <button
-                  type="button"
-                  onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
-                  className="
-                    size-8
-                    rounded-md
-                    border
-                    border-border
-                  "
-                >
-                  +
-                </button>
-              </div>
-
-              <p
-                className="
-                font-semibold
-                text-text-primary
-              "
-              >
-                Rs {item.salePrice * item.quantity}
-              </p>
+w-24
+rounded-md
+border
+px-2
+py-1
+text-center
+"
+              />
             </div>
           </div>
         ))}

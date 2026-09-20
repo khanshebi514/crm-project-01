@@ -26,6 +26,14 @@ export async function GET(request) {
 
     const query = searchParams.get("q") || "";
 
+    if (!query.trim()) {
+      return NextResponse.json({
+        success: true,
+
+        customers: [],
+      });
+    }
+
     const customers = await prisma.customer.findMany({
       where: {
         tenantId: context.tenantId,
@@ -35,18 +43,26 @@ export async function GET(request) {
         OR: [
           {
             name: {
-              contains: query,
+              contains: query.trim(),
               mode: "insensitive",
             },
           },
 
           {
             phone: {
-              contains: query,
+              contains: query.trim(),
               mode: "insensitive",
             },
           },
         ],
+      },
+
+      select: {
+        id: true,
+
+        name: true,
+
+        phone: true,
       },
 
       take: 10,
@@ -62,7 +78,7 @@ export async function GET(request) {
       customers,
     });
   } catch (error) {
-    console.error("CUSTOMER SEARCH ERROR", error);
+    Toast.error("CUSTOMER SEARCH ERROR", error);
 
     return NextResponse.json(
       {

@@ -3,7 +3,20 @@ import QuickActions from "@/components/dashboard/QuickActions";
 import BusinessAlerts from "@/components/dashboard/BusinessAlerts";
 import RecentActivity from "@/components/dashboard/RecentActivity";
 
-export default function DashboardPage() {
+import { getDashboardStats } from "@/lib/dashboard/dashboard-query";
+
+import { getSessionCookie } from "@/lib/auth/cookies";
+import { resolveSession } from "@/lib/auth/auth";
+
+export default async function DashboardPage() {
+  const token = await getSessionCookie();
+
+  const session = await resolveSession(token);
+
+  const stats = await getDashboardStats({
+    tenantId: session.activeTenantId,
+  });
+
   return (
     <div>
       {/* Page Header */}
@@ -15,7 +28,7 @@ export default function DashboardPage() {
 
       {/* Business Overview */}
       <section>
-        <BusinessOverview />
+        <BusinessOverview stats={stats} />
       </section>
 
       {/* Quick Actions */}

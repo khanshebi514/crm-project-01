@@ -716,6 +716,7 @@ model Product {
 
   @@unique([tenantId, sku])
   @@unique([tenantId, barcode])
+  @@index([tenantId, deletedAt, createdAt])
   @@index([tenantId])
   @@index([tenantId, name])
   @@index([tenantId, categoryId])
@@ -794,6 +795,7 @@ model Sale {
   stockMovements StockMovement[]
 
   @@unique([tenantId, saleNumber])
+  @@index([tenantId, soldAt, status])
   @@index([tenantId])
   @@index([tenantId, customerId])
   @@index([tenantId, status])
@@ -937,6 +939,7 @@ model StockMovement {
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   sale    Sale?   @relation(fields: [saleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
+  @@index([productId, occurredAt])
   @@index([tenantId])
   @@index([productId])
   @@index([saleId])

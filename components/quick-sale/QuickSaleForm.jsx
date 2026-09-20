@@ -100,14 +100,14 @@ export default function QuickSaleForm() {
   }
 
   function updateQuantity(id, quantity) {
-    if (quantity < 1) return;
+    if (quantity <= 0) return;
 
     setCart(
       cart.map((item) =>
         item.id === id
           ? {
               ...item,
-              quantity,
+              quantity: Number(quantity),
             }
           : item,
       ),
