@@ -7,6 +7,8 @@ export default function PaymentSelector({
   receivedAmount = 0,
   setReceivedAmount,
   remainingAmount = 0,
+  paymentMethod = "CASH",
+  setPaymentMethod,
 }) {
   const payments = [
     {
@@ -66,6 +68,25 @@ export default function PaymentSelector({
           </button>
         ))}
       </div>
+
+      {value !== "KHATA" && setPaymentMethod && (
+        <div className="mt-5">
+          <label className="text-sm text-text-secondary">
+            Payment Method
+          </label>
+          <select
+            value={paymentMethod}
+            onChange={(e) => setPaymentMethod(e.target.value)}
+            className="mt-2 w-full rounded-md border border-input-border px-3 py-2"
+          >
+            <option value="CASH">Cash</option>
+            <option value="CARD">Card</option>
+            <option value="BANK_TRANSFER">Bank Transfer</option>
+            <option value="MOBILE_WALLET">Mobile Wallet (JazzCash/Easypaisa)</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </div>
+      )}
 
       {value === "PARTIAL" && (
         <div className="mt-5 space-y-3">

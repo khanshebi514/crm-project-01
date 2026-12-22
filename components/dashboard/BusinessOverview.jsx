@@ -1,7 +1,6 @@
 import DashboardCard from "./DashboardCard";
 
 export default function BusinessOverview({ stats }) {
-  console.log("BusinessOverview stats", stats);
   return (
     <section
       className="

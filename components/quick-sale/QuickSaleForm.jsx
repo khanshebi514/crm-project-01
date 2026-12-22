@@ -7,6 +7,14 @@ import { apiClient } from "@/lib/api/api-client";
 import { createSale } from "@/lib/sales/sale-client";
 import { calculateSaleTotals } from "@/lib/sales/sale-calculator";
 
+import {
+  queueSaleForSync,
+  isOfflineError,
+  triggerSync,
+} from "@/lib/offline/sales-queue";
+
+import { refreshCacheForSession } from "@/lib/offline/cache/cache-store";
+
 import CustomerSelector from "./CustomerSelector";
 import ProductSearch from "./ProductSearch";
 import ProductResults from "./ProductResults";
@@ -15,6 +23,20 @@ import PaymentSelector from "./PaymentSelector";
 import SaleSummary from "./SaleSummary";
 
 import Modal from "@/components/ui/Modal";
+
+// Tax rate is typed as a percentage (0-100). Clamp it here so a stray
+// "150" or "-5" can never reach the calculator: the backend only rejects
+// a negative tax *amount*, and a >100% rate would silently overcharge the
+// customer. An empty input stays empty (the calculator treats it as 0).
+function parseTaxRate(value) {
+  if (value === "" || value === null || value === undefined) return "";
+
+  const rate = Number(value);
+
+  if (!Number.isFinite(rate)) return 0;
+
+  return Math.min(100, Math.max(0, rate));
+}
 
 export default function QuickSaleForm() {
   const router = useRouter();
@@ -41,20 +63,24 @@ export default function QuickSaleForm() {
 
   const [saving, setSaving] = useState(false);
 
+  const [saleError, setSaleError] = useState("");
+
+  const [queuedMessage, setQueuedMessage] = useState("");
+
   /*
     PRODUCT SEARCH
   */
 
   useEffect(() => {
-    if (!search) {
-      setProducts([]);
-
-      return;
-    }
-
     const timer = setTimeout(async () => {
+      if (!search) {
+        setProducts([]);
+
+        return;
+      }
+
       try {
-        const result = await apiClient(`/api/products/search?q=${search}`);
+        const result = await apiClient(`/api/products/search?q=${encodeURIComponent(search)}`);
 
         setProducts(result.products || []);
       } catch (error) {
@@ -71,13 +97,52 @@ export default function QuickSaleForm() {
     CART FUNCTIONS
   */
 
+  function defaultUnitOf(product) {
+    const units = product.units || [];
+
+    return (
+      units.find((unit) => unit.isDefault) ||
+      units[0] || {
+        unitId: null,
+
+        unitName: "Piece",
+
+        shortCode: "PC",
+
+        conversion: 1,
+
+        sellingPrice: product.salePrice,
+      }
+    );
+  }
+
+  function stockCapFor(item) {
+    if (!item.trackStock || typeof item.stock !== "number") {
+      return null;
+    }
+
+    // Stock is kept in base units; the cap in the sold unit divides by
+    // the conversion (e.g. 10 kg in stock = 20 half-kg packs).
+    return item.stock / (item.conversion || 1);
+  }
+
   function addProduct(product) {
-    const existing = cart.find((item) => item.id === product.id);
+    const unit = defaultUnitOf(product);
+
+    const lineKey = `${product.id}:${unit.unitId ?? "base"}`;
+
+    const existing = cart.find((item) => item.lineKey === lineKey);
 
     if (existing) {
+      const cap = stockCapFor(existing);
+
+      if (cap !== null && existing.quantity + 1 > cap) {
+        return;
+      }
+
       setCart(
         cart.map((item) =>
-          item.id === product.id
+          item.lineKey === lineKey
             ? {
                 ...item,
 
@@ -87,35 +152,117 @@ export default function QuickSaleForm() {
         ),
       );
     } else {
-      setCart([
-        ...cart,
+      const line = {
+        ...product,
 
-        {
-          ...product,
+        lineKey,
 
-          quantity: 1,
-        },
-      ]);
+        unitId: unit.unitId,
+
+        unitName: unit.unitName,
+
+        shortCode: unit.shortCode,
+
+        conversion: unit.conversion,
+
+        salePrice: unit.sellingPrice,
+
+        quantity: 1,
+      };
+
+      const cap = stockCapFor(line);
+
+      if (cap !== null && cap < 1) {
+        return;
+      }
+
+      setCart([...cart, line]);
     }
   }
 
-  function updateQuantity(id, quantity) {
+  function updateQuantity(lineKey, quantity) {
     if (quantity <= 0) return;
 
     setCart(
-      cart.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              quantity: Number(quantity),
-            }
-          : item,
-      ),
+      cart.map((item) => {
+        if (item.lineKey !== lineKey) {
+          return item;
+        }
+
+        let next = Number(quantity);
+
+        const cap = stockCapFor(item);
+
+        if (cap !== null && next > cap) {
+          next = cap;
+        }
+
+        return {
+          ...item,
+          quantity: next,
+        };
+      }),
     );
   }
 
-  function removeProduct(id) {
-    setCart(cart.filter((item) => item.id !== id));
+  function updateUnit(lineKey, unitId) {
+    setCart(
+      cart
+        .map((item) => {
+          if (item.lineKey !== lineKey) {
+            return item;
+          }
+
+          const unit = (item.units || []).find(
+            (u) => (u.unitId ?? "") === unitId,
+          );
+
+          if (!unit) {
+            return item;
+          }
+
+          const updated = {
+            ...item,
+
+            lineKey: `${item.id}:${unit.unitId ?? "base"}`,
+
+            unitId: unit.unitId,
+
+            unitName: unit.unitName,
+
+            shortCode: unit.shortCode,
+
+            conversion: unit.conversion,
+
+            salePrice: unit.sellingPrice,
+          };
+
+          const cap = stockCapFor(updated);
+
+          if (cap !== null && updated.quantity > cap) {
+            updated.quantity = Math.max(cap, 0);
+          }
+
+          return updated;
+        })
+        // Two lines of the same product can land on the same unit after a
+        // switch — merge them.
+        .reduce((lines, item) => {
+          const existing = lines.find((l) => l.lineKey === item.lineKey);
+
+          if (existing) {
+            existing.quantity += item.quantity;
+          } else {
+            lines.push(item);
+          }
+
+          return lines;
+        }, []),
+    );
+  }
+
+  function removeProduct(lineKey) {
+    setCart(cart.filter((item) => item.lineKey !== lineKey));
   }
 
   /*
@@ -145,36 +292,84 @@ export default function QuickSaleForm() {
   } = totals;
 
   async function handleConfirmSale() {
+    const payload = {
+      customerId: selectedCustomer?.id ?? null,
+
+      items: cart.map((item) => ({
+        productId: item.id,
+
+        quantity: item.quantity,
+
+        unitPrice: Number(item.salePrice),
+
+        unitId: item.unitId ?? null,
+      })),
+
+      discount: discountAmount,
+
+      tax: taxAmount,
+
+      paidAmount: Number(paymentType === "PAID" ? total : receivedAmount || 0),
+
+      paymentMethod,
+
+      soldAt: new Date().toISOString(),
+    };
+
     try {
       setSaving(true);
 
-      const sale = await createSale({
-        customerId: selectedCustomer?.id ?? null,
-
-        items: cart.map((item) => ({
-          productId: item.id,
-
-          quantity: item.quantity,
-
-          unitPrice: Number(item.salePrice),
-        })),
-
-        discount: discountAmount,
-
-        tax: taxAmount,
-
-        paidAmount: Number(
-          paymentType === "PAID" ? total : receivedAmount || 0,
-        ),
-
-        paymentMethod,
-      });
+      const sale = await createSale(payload);
 
       setConfirmOpen(false);
+
+      // Speed Pass: refresh the sales + products caches in the
+      // background so the lists (and stock figures) are already fresh
+      // when the cashier navigates back.
+      refreshCacheForSession("sales");
+
+      refreshCacheForSession("products");
 
       router.push(`/dashboard/sales/${sale.id}/receipt`);
     } catch (error) {
       console.error("SALE FAILED", error);
+
+      // Speed Pass — offline: queue the sale in the local sync queue
+      // instead of losing it. The server re-runs the real createSale
+      // when the connection returns (stock / khata checks included);
+      // if it rejects the sale there, the queue marks it FAILED with
+      // the server's message — see the sync indicator in the header.
+      if (isOfflineError(error)) {
+        try {
+          await queueSaleForSync(payload);
+
+          setConfirmOpen(false);
+
+          setCart([]);
+
+          setSelectedCustomer(null);
+
+          setReceivedAmount("");
+
+          setQueuedMessage(
+            "No internet — this sale was saved on this device and will sync automatically when the connection returns. You can keep selling.",
+          );
+
+          triggerSync();
+
+          return;
+        } catch (queueError) {
+          setSaleError(
+            queueError.message || "Sale could not be saved offline.",
+          );
+
+          return;
+        }
+      }
+
+      // Never fail silently: keep the confirmation open and show why
+      // (out of stock, subscription ended, …) so the cashier can act.
+      setSaleError(error.message || "Sale could not be completed.");
     } finally {
       setSaving(false);
     }
@@ -182,6 +377,21 @@ export default function QuickSaleForm() {
 
   return (
     <div className="space-y-5">
+      {queuedMessage && (
+        <div className="flex items-start justify-between gap-3 rounded-md border border-warning/40 bg-warning-background px-4 py-3">
+          <p className="text-sm text-warning">{queuedMessage}</p>
+
+          <button
+            type="button"
+            onClick={() => setQueuedMessage("")}
+            aria-label="Dismiss"
+            className="px-1 text-warning"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       <CustomerSelector
         value={selectedCustomer}
         onChange={setSelectedCustomer}
@@ -200,6 +410,7 @@ export default function QuickSaleForm() {
       <SaleCart
         cart={cart}
         onUpdateQuantity={updateQuantity}
+        onUpdateUnit={updateUnit}
         onRemove={removeProduct}
       />
 
@@ -222,6 +433,28 @@ py-2
         />
       </div>
 
+      <div>
+        <label className="text-sm font-medium">Tax rate (%)</label>
+
+        <input
+          type="number"
+          min="0"
+          max="100"
+          step="0.01"
+          value={taxRate}
+          onChange={(e) => setTaxRate(parseTaxRate(e.target.value))}
+          placeholder="Enter tax rate %"
+          className="
+mt-2
+w-full
+rounded-md
+border
+px-3
+py-2
+"
+        />
+      </div>
+
       <PaymentSelector
         value={paymentType}
         onChange={setPaymentType}
@@ -229,6 +462,8 @@ py-2
         receivedAmount={receivedAmount}
         setReceivedAmount={setReceivedAmount}
         remainingAmount={remaining}
+        paymentMethod={paymentMethod}
+        setPaymentMethod={setPaymentMethod}
       />
 
       <SaleSummary
@@ -239,7 +474,11 @@ py-2
         paymentType={paymentType}
         receivedAmount={receivedAmount}
         remainingAmount={remaining}
-        onComplete={() => setConfirmOpen(true)}
+        onComplete={() => {
+          setSaleError("");
+
+          setConfirmOpen(true);
+        }}
       />
       <Modal
         open={confirmOpen}
@@ -263,10 +502,16 @@ py-2
               Cancel
             </button>
 
+            {saleError && (
+              <p className="w-full rounded-md border border-red-200 bg-red-50 px-3 py-2 text-left text-sm text-red-700">
+                {saleError}
+              </p>
+            )}
+
             <button
               type="button"
               onClick={handleConfirmSale}
-              disabled={saving}
+              disabled={saving || cart.length === 0}
               className="
         rounded-md
         bg-primary

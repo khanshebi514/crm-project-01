@@ -2,10 +2,15 @@
 
 import { useState } from "react";
 
+import { useRouter } from "next/navigation";
+
 import { useToast } from "@/context/ToastProvider";
+import { refreshCacheForSession } from "@/lib/offline/cache/cache-store";
 
 export default function ProductImportButton() {
   const toast = useToast();
+
+  const router = useRouter();
 
   const [loading, setLoading] = useState(false);
 
@@ -35,7 +40,25 @@ export default function ProductImportButton() {
         throw new Error(data.message);
       }
 
-      toast.success("File uploaded successfully");
+      const report = data.report ?? {};
+
+      const created = report.created ?? 0;
+
+      const updated = report.updated ?? 0;
+
+      const failed = report.failed ?? 0;
+
+      const firstErrors = (report.errors || [])
+        .slice(0, 3)
+        .map((e) => `Row ${e.row}: ${(e.errors || [e.error]).join(", ")}`)
+        .join(" · ");
+
+      toast.success(
+        `Import complete: ${created} added, ${updated} updated${failed ? `, ${failed} failed. ${firstErrors}` : ""}`,
+      );
+
+      refreshCacheForSession("products");
+      router.refresh();
     } catch (error) {
       toast.error(error.message);
     } finally {

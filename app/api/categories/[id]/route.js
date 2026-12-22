@@ -48,7 +48,7 @@ export async function GET(request, { params }) {
         message: error.message,
       },
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }
@@ -134,7 +134,7 @@ export async function DELETE(request, { params }) {
         message: error.message,
       },
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }

@@ -1,5 +1,8 @@
 export default function SaleSummary({
   subtotal = 0,
+  discount = 0,
+  tax = 0,
+  total = 0,
   paymentType = "PAID",
   receivedAmount = 0,
   remainingAmount = 0,
@@ -42,6 +45,28 @@ export default function SaleSummary({
             <span className="text-text-secondary">Subtotal</span>
 
             <span className="font-medium text-text-primary">Rs {subtotal}</span>
+          </div>
+
+          <div
+            className="
+              flex
+              justify-between
+            "
+          >
+            <span className="text-text-secondary">Discount</span>
+
+            <span className="font-medium text-text-primary">Rs {discount}</span>
+          </div>
+
+          <div
+            className="
+              flex
+              justify-between
+            "
+          >
+            <span className="text-text-secondary">Tax</span>
+
+            <span className="font-medium text-text-primary">Rs {tax}</span>
           </div>
 
           <div
@@ -95,7 +120,7 @@ export default function SaleSummary({
               text-text-primary
             "
             >
-              Rs {subtotal}
+              Rs {total}
             </span>
           </div>
         </div>

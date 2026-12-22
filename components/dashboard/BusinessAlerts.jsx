@@ -1,19 +1,35 @@
-export default function BusinessAlerts() {
+import Link from "next/link";
+
+export default function BusinessAlerts({ lowStockProducts = [], stats = {} }) {
+  const lowStockCount = lowStockProducts.length;
+
+  const lowStockNames = lowStockProducts
+    .slice(0, 3)
+    .map((product) => product.name)
+    .join(", ");
+
   const alerts = [
-    {
-      title: "Pending Payments",
-      description: "Customers with pending dues need attention.",
-    },
+    ...(stats.unpaidSalesCount > 0
+      ? [
+          {
+            title: `Pending Payments — ${stats.unpaidSalesCount} sale${stats.unpaidSalesCount > 1 ? "s" : ""} unpaid`,
+            description: `Rs ${Number(stats.unpaidSalesTotal || 0).toLocaleString("en-PK")} is still due from customers. Open Customers to collect khata payments.`,
+            href: "/dashboard/customers",
+            linkLabel: "View Customers →",
+          },
+        ]
+      : []),
 
-    {
-      title: "Low Stock",
-      description: "Some products may require restocking.",
-    },
+    ...(lowStockCount > 0
+      ? [
+          {
+            title: `Low Stock — ${lowStockCount} product${lowStockCount > 1 ? "s" : ""} below minimum`,
+            description: `${lowStockNames}${lowStockCount > 3 ? " and more" : ""} need restocking. Open Inventory to review and adjust stock.`,
+            href: "/dashboard/inventory",
+          },
+        ]
+      : []),
 
-    {
-      title: "Business Updates",
-      description: "Important activities will appear here.",
-    },
   ];
 
   return (
@@ -22,6 +38,11 @@ export default function BusinessAlerts() {
         <h3 className="sai-section-title">Needs Attention</h3>
 
         <div className="mt-4 space-y-3">
+          {alerts.length === 0 && (
+            <p className="text-sm text-text-secondary">
+              All clear — no pending dues and no low stock right now.
+            </p>
+          )}
           {alerts.map((alert) => (
             <div
               key={alert.title}
@@ -51,6 +72,15 @@ export default function BusinessAlerts() {
               >
                 {alert.description}
               </p>
+
+              {alert.href && (
+                <Link
+                  href={alert.href}
+                  className="mt-2 inline-block text-sm font-medium text-primary"
+                >
+                  {alert.linkLabel || "View Inventory →"}
+                </Link>
+              )}
             </div>
           ))}
         </div>

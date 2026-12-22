@@ -20,7 +20,7 @@ export async function GET(request) {
       );
     }
 
-    const user = await requireBusinessUser(token);
+    const context = await requireBusinessUser(token);
 
     const { searchParams } = new URL(request.url);
 
@@ -35,7 +35,7 @@ export async function GET(request) {
     }
 
     const products = await searchProducts({
-      tenantId: user.tenantId,
+      tenantId: context.activeTenantId,
 
       query,
     });
@@ -53,7 +53,7 @@ export async function GET(request) {
       },
 
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }

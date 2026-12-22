@@ -7,6 +7,8 @@ import Modal from "@/components/ui/Modal";
 
 import { useToast } from "@/context/ToastProvider";
 
+import { refreshCacheForSession } from "@/lib/offline/cache/cache-store";
+
 import CategorySelect from "./CategorySelect";
 import UnitSelect from "./UnitSelect";
 import ProductUnitManager from "./ProductUnitManager";
@@ -49,6 +51,15 @@ export default function ProductEditModal({ product }) {
         conversion: String(item.conversion),
 
         sellingPrice: String(item.sellingPrice),
+
+        // Per-unit cost must round-trip through the edit form: updateProduct
+        // deletes all units and recreates them from this payload, writing
+        // purchasePrice null when the field is absent — so omitting it here
+        // silently wiped every per-unit cost on any edit.
+        purchasePrice:
+          item.purchasePrice === null || item.purchasePrice === undefined
+            ? ""
+            : String(item.purchasePrice),
       })) || [],
     );
   }, [product]);
@@ -64,10 +75,6 @@ export default function ProductEditModal({ product }) {
   async function handleUpdate() {
     try {
       setSaving(true);
-      console.log("PATCH PAYLOAD", {
-        ...form,
-        productUnits,
-      });
 
       const response = await fetch(`/api/products/${product.id}`, {
         method: "PATCH",
@@ -93,6 +100,9 @@ export default function ProductEditModal({ product }) {
 
       setOpen(false);
 
+      // Speed Pass: refresh the local products cache.
+      refreshCacheForSession("products");
+
       router.refresh();
     } catch (error) {
       toast.error(error.message);
@@ -112,6 +122,15 @@ export default function ProductEditModal({ product }) {
               conversion: String(item.conversion),
 
               sellingPrice: String(item.sellingPrice),
+
+              // Keep the per-unit cost in the form (see the useEffect above):
+              // without it, saving the edit writes purchasePrice null for
+              // every unit.
+              purchasePrice:
+                item.purchasePrice === null ||
+                item.purchasePrice === undefined
+                  ? ""
+                  : String(item.purchasePrice),
             })) || [],
           );
 

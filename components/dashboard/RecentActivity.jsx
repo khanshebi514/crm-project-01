@@ -1,56 +1,43 @@
-export default function RecentActivity() {
-  const activities = [
-    {
-      title: "Sale Completed",
-      description: "Recent sales activity will appear here.",
-    },
+import Link from "next/link";
 
-    {
-      title: "Payment Received",
-      description: "Customer payments will appear here.",
-    },
-
-    {
-      title: "Stock Updated",
-      description: "Inventory changes will appear here.",
-    },
-  ];
-
+// Real activity from getRecentActivity (MEDIUM #26) — no placeholders.
+export default function RecentActivity({ activities = [] }) {
   return (
     <section className="mt-8">
       <div className="sai-card">
         <h3 className="sai-section-title">Recent Activity</h3>
 
         <div className="mt-4 space-y-3">
-          {activities.map((activity) => (
-            <div
-              key={activity.title}
-              className="
-                rounded-lg
-                border
-                border-border
-                p-4
-              "
-            >
-              <p
-                className="
-                font-medium
-                text-text-primary
-              "
-              >
-                {activity.title}
-              </p>
+          {activities.length === 0 && (
+            <p className="text-sm text-text-secondary">
+              No activity yet — your sales, payments and stock changes will
+              appear here.
+            </p>
+          )}
 
-              <p
-                className="
-                mt-1
-                text-sm
-                text-text-secondary
-              "
-              >
+          {activities.map((activity) => (
+            <Link
+              key={activity.id}
+              href={activity.href || "/dashboard"}
+              className="block rounded-lg border border-border p-4"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-medium text-text-primary">
+                  {activity.title}
+                </p>
+                <p className="shrink-0 text-xs text-text-muted">
+                  {new Date(activity.at).toLocaleString("en-PK", {
+                    day: "numeric",
+                    month: "short",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </p>
+              </div>
+              <p className="mt-1 text-sm text-text-secondary">
                 {activity.description}
               </p>
-            </div>
+            </Link>
           ))}
         </div>
       </div>

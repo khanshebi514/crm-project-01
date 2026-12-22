@@ -11,11 +11,15 @@ export default function CustomerPaymentForm({ customerId, onSuccess }) {
 
   const [saving, setSaving] = useState(false);
 
+  const [error, setError] = useState("");
+
   async function handleSubmit(e) {
     e.preventDefault();
 
     try {
       setSaving(true);
+
+      setError("");
 
       const response = await fetch(`/api/customers/${customerId}/payments`, {
         method: "POST",
@@ -44,6 +48,8 @@ export default function CustomerPaymentForm({ customerId, onSuccess }) {
       window.location.reload();
     } catch (error) {
       console.error("PAYMENT ERROR", error);
+
+      setError(error.message || "Payment could not be saved.");
     } finally {
       setSaving(false);
     }
@@ -87,7 +93,7 @@ py-2
         >
           <option value="CASH">Cash</option>
 
-          <option value="BANK">Bank</option>
+          <option value="BANK_TRANSFER">Bank Transfer</option>
         </select>
       </div>
 
@@ -120,6 +126,12 @@ text-primary-foreground
       >
         {saving ? "Saving..." : "Save Payment"}
       </button>
+
+      {error && (
+        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error}
+        </p>
+      )}
     </form>
   );
 }

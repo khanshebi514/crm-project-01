@@ -32,6 +32,11 @@ export default function AdminNavigation() {
     },
 
     {
+      label: "Announcements",
+      href: "/admin/announcements",
+    },
+
+    {
       label: "Audit Logs",
       href: "/admin/audit",
     },

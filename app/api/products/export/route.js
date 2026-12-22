@@ -65,7 +65,7 @@ export async function GET() {
       },
 
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }

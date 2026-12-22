@@ -8,6 +8,8 @@ import { PERMISSIONS } from "@/lib/security/permissions";
 
 import prisma from "@/lib/db/prisma";
 
+import { getCustomerNetKhataMap } from "@/lib/customers/customer-balance";
+
 export async function GET(request) {
   try {
     const token = await getSessionCookie();
@@ -63,6 +65,8 @@ export async function GET(request) {
         name: true,
 
         phone: true,
+
+        openingBalance: true,
       },
 
       take: 10,
@@ -72,13 +76,24 @@ export async function GET(request) {
       },
     });
 
+    const khataMap = await getCustomerNetKhataMap(
+      context.tenantId,
+      customers.map((customer) => customer.id),
+    );
+
     return NextResponse.json({
       success: true,
 
-      customers,
+      customers: customers.map((customer) => ({
+        ...customer,
+
+        openingBalance: Number(customer.openingBalance),
+
+        netKhata: khataMap.get(customer.id)?.netKhata ?? 0,
+      })),
     });
   } catch (error) {
-    Toast.error("CUSTOMER SEARCH ERROR", error);
+    console.error("CUSTOMER SEARCH ERROR", error);
 
     return NextResponse.json(
       {
@@ -87,7 +102,7 @@ export async function GET(request) {
         message: error.message,
       },
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }

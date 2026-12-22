@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 
 import { useToast } from "@/context/ToastProvider";
 
+import { refreshCacheForSession } from "@/lib/offline/cache/cache-store";
+
 import Modal from "@/components/ui/Modal";
 
 export default function ProductDeleteButton({ productId }) {
@@ -33,6 +35,9 @@ export default function ProductDeleteButton({ productId }) {
       toast.success("Product deleted successfully");
 
       setOpen(false);
+
+      // Speed Pass: refresh the local products cache.
+      refreshCacheForSession("products");
 
       router.refresh();
     } catch (error) {

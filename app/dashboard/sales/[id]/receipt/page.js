@@ -12,7 +12,7 @@ export default async function ReceiptPage({ params }) {
     <div className="p-6">
       <Receipt sale={sale} />
 
-      <ReceiptActions />
+      <ReceiptActions saleNumber={sale.saleNumber} status={sale.status} />
     </div>
   );
 }

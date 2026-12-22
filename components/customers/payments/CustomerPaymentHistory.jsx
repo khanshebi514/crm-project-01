@@ -37,7 +37,14 @@ export default function CustomerPaymentHistory({ payments = [] }) {
               "
             >
               <div>
-                <p className="font-medium">{payment.method}</p>
+                <p className="font-medium">
+                  {payment.method}
+                  {payment.status && payment.status !== "COMPLETED" && (
+                    <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                      {payment.status} — not received
+                    </span>
+                  )}
+                </p>
 
                 <p
                   className="
@@ -56,7 +63,15 @@ export default function CustomerPaymentHistory({ payments = [] }) {
                 font-semibold
                 "
               >
-                Rs {Number(payment.amount).toFixed(2)}
+                <span
+                  className={
+                    payment.status && payment.status !== "COMPLETED"
+                      ? "text-text-muted line-through"
+                      : ""
+                  }
+                >
+                  Rs {Number(payment.amount).toFixed(2)}
+                </span>
               </div>
             </div>
           ))}

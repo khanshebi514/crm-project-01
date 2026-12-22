@@ -29,7 +29,7 @@ export async function POST() {
         message: "Logout failed.",
       },
       {
-        status: 500,
+        status: error.status || 500,
       },
     );
   }

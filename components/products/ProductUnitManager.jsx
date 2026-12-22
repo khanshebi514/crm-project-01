@@ -13,6 +13,8 @@ export default function ProductUnitManager({ units, setUnits }) {
         conversion: "",
 
         sellingPrice: "",
+
+        purchasePrice: "",
       },
     ]);
   }
@@ -83,6 +85,20 @@ py-2
             placeholder="Selling price"
             value={item.sellingPrice}
             onChange={(e) => updateUnit(index, "sellingPrice", e.target.value)}
+            className="
+w-full
+rounded-md
+border
+px-3
+py-2
+"
+          />
+
+          <input
+            type="number"
+            placeholder="Purchase price (per unit)"
+            value={item.purchasePrice ?? ""}
+            onChange={(e) => updateUnit(index, "purchasePrice", e.target.value)}
             className="
 w-full
 rounded-md

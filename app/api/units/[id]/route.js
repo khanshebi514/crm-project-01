@@ -12,7 +12,7 @@ import prisma from "@/lib/db/prisma";
 
 import { validateUnitInput } from "@/lib/units/unit-validation";
 
-import { deleteUnit } from "@/lib/units/unit-service";
+import { assertUnitAvailable, deleteUnit } from "@/lib/units/unit-service";
 
 export async function GET(request, { params }) {
   try {
@@ -57,7 +57,7 @@ export async function GET(request, { params }) {
         message: error.message,
       },
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }
@@ -101,13 +101,20 @@ export async function PATCH(request, { params }) {
       throw new Error("Unit not found");
     }
 
+    await assertUnitAvailable({
+      tenantId: context.tenantId,
+      name: body.name,
+      shortCode: body.shortCode,
+      excludeId: id,
+    });
+
     const updatedUnit = await prisma.unit.update({
       where: {
         id,
       },
 
       data: {
-        name: body.name.trim(),
+        name: body.name.trim().replace(/\s+/g, " "),
 
         shortCode: body.shortCode.trim().toUpperCase(),
       },
@@ -167,7 +174,7 @@ export async function DELETE(request, { params }) {
         message: error.message,
       },
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }

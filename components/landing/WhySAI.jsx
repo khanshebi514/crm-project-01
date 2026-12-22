@@ -17,6 +17,7 @@ const points = [
 export default function WhySAI() {
   return (
     <section
+      id="about"
       className="
 bg-muted
 py-20

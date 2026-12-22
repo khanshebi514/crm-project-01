@@ -27,6 +27,11 @@ export default function BusinessNavigation() {
     },
 
     {
+      label: "Suppliers",
+      href: "/dashboard/suppliers",
+    },
+
+    {
       label: "Categories",
       href: "/dashboard/categories",
     },
@@ -45,6 +50,11 @@ export default function BusinessNavigation() {
       label: "Reports",
       href: "/dashboard/reports",
     },
+
+    {
+      label: "Billing",
+      href: "/dashboard/billing",
+    },
   ];
 
   return (
@@ -60,7 +70,7 @@ export default function BusinessNavigation() {
               block
               rounded-md
               px-4
-              py-2
+              py-2.5
               text-sm
               font-medium
               transition

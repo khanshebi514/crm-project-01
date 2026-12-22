@@ -7,7 +7,6 @@ import { authorize } from "@/lib/security/authorize";
 import { PERMISSIONS } from "@/lib/security/permissions";
 
 import { createCustomer, getCustomers } from "@/lib/customers/customer-service";
-import Toast from "@/components/ui/Toast";
 
 export async function POST(request) {
   try {
@@ -43,7 +42,7 @@ export async function POST(request) {
       customer,
     });
   } catch (error) {
-    Toast.error("CREATE CUSTOMER ERROR", error);
+    console.error("CREATE CUSTOMER ERROR", error);
 
     return NextResponse.json(
       {
@@ -52,7 +51,7 @@ export async function POST(request) {
         message: error.message,
       },
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }
@@ -80,7 +79,7 @@ export async function GET() {
       customers,
     });
   } catch (error) {
-    Toast.error("GET CUSTOMERS ERROR", error);
+    console.error("GET CUSTOMERS ERROR", error);
 
     return NextResponse.json(
       {

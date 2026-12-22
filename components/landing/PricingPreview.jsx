@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import Link from "next/link";
+
 import { motion } from "framer-motion";
 
 import { pricingPlans } from "@/lib/pricing/pricing-config";
@@ -79,6 +81,17 @@ ${yearly ? "bg-primary text-white" : ""}
               Yearly
             </button>
           </div>
+
+          <p
+            className="
+mt-3
+text-sm
+text-text-secondary
+"
+          >
+            Yearly billing gives you 12 months for the price of 10 — two months
+            free.
+          </p>
         </div>
 
         <div
@@ -128,7 +141,7 @@ text-3xl
 font-bold
 "
               >
-                ₨ {yearly ? plan.pakistan.yearly : plan.pakistan.monthly}
+                ₨ {(yearly ? plan.pakistan.yearly : plan.pakistan.monthly).toLocaleString("en-PK")}
                 <span
                   className="
 text-sm
@@ -151,6 +164,23 @@ text-sm
                   <li key={feature}>✓ {feature}</li>
                 ))}
               </ul>
+
+              <Link
+                href="/register"
+                className="
+mt-8
+block
+rounded-lg
+bg-primary
+px-4
+py-3
+text-center
+font-medium
+text-white
+"
+              >
+                Get Started with {plan.name}
+              </Link>
             </motion.div>
           ))}
         </div>

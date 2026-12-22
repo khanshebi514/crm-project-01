@@ -3,7 +3,12 @@ import QuickActions from "@/components/dashboard/QuickActions";
 import BusinessAlerts from "@/components/dashboard/BusinessAlerts";
 import RecentActivity from "@/components/dashboard/RecentActivity";
 
-import { getDashboardStats } from "@/lib/dashboard/dashboard-query";
+import {
+  getDashboardStats,
+  getRecentActivity,
+} from "@/lib/dashboard/dashboard-query";
+
+import { getLowStockProducts } from "@/lib/inventory/stock-service";
 
 import { getSessionCookie } from "@/lib/auth/cookies";
 import { resolveSession } from "@/lib/auth/auth";
@@ -16,6 +21,10 @@ export default async function DashboardPage() {
   const stats = await getDashboardStats({
     tenantId: session.activeTenantId,
   });
+
+  const lowStockProducts = await getLowStockProducts(session.activeTenantId);
+
+  const activities = await getRecentActivity(session.activeTenantId);
 
   return (
     <div>
@@ -38,12 +47,12 @@ export default async function DashboardPage() {
 
       {/* Alerts */}
       <section>
-        <BusinessAlerts />
+        <BusinessAlerts lowStockProducts={lowStockProducts} stats={stats} />
       </section>
 
       {/* Recent Activity */}
       <section>
-        <RecentActivity />
+        <RecentActivity activities={activities} />
       </section>
     </div>
   );

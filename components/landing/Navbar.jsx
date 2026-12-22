@@ -49,7 +49,7 @@ export default function Navbar() {
           "
         >
           <Link
-            href="#features"
+            href="/#features"
             className="
             hover:text-primary
             "
@@ -67,7 +67,7 @@ export default function Navbar() {
           </Link>
 
           <Link
-            href="#about"
+            href="/#about"
             className="
             hover:text-primary
             "

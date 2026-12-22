@@ -3,12 +3,23 @@ import { NextResponse } from "next/server";
 import { registerUser } from "@/lib/auth/auth";
 import { createSession } from "@/lib/auth/session";
 import { setSessionCookie } from "@/lib/auth/cookies";
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitResponse,
+} from "@/lib/security/rate-limit";
 
 export async function POST(request) {
   try {
     const body = await request.json();
 
     const { name, email, password, tenantName } = body;
+
+    const limit = checkRateLimit(`register:${getClientIp(request)}`, {
+      limit: 5,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!limit.allowed) return rateLimitResponse(limit);
 
     if (!name || !email || !password || !tenantName) {
       return NextResponse.json(
@@ -69,7 +80,7 @@ export async function POST(request) {
         message: error.message || "Registration failed.",
       },
       {
-        status: 500,
+        status: error.status || 500,
       },
     );
   }

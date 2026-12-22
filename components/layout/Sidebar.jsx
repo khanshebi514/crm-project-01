@@ -10,6 +10,20 @@ export default function Sidebar({ children }) {
       method: "POST",
     });
 
+    // Speed Pass: wipe the local cache + sync queue so the next shop
+    // signing in on this browser never sees this shop's data.
+    const { clearAllLocalData } = await import(
+      "@/lib/offline/cache/cache-store"
+    );
+
+    const { resetClientSession } = await import(
+      "@/lib/offline/cache/client-session"
+    );
+
+    await clearAllLocalData();
+
+    resetClientSession();
+
     router.push("/login");
 
     router.refresh();

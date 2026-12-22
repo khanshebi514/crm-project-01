@@ -47,7 +47,7 @@ export async function GET(request, { params }) {
         message: error.message,
       },
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }
@@ -99,10 +99,6 @@ export async function PATCH(request, { params }) {
       isActive: body.isActive,
     });
 
-    console.log("API RECEIVED BODY", body);
-
-    console.log("API RECEIVED PRODUCT UNITS", body.productUnits);
-
     return NextResponse.json({
       success: true,
 
@@ -118,7 +114,7 @@ export async function PATCH(request, { params }) {
         message: error.message,
       },
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }
@@ -161,7 +157,7 @@ export async function DELETE(request, { params }) {
         message: error.message,
       },
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }

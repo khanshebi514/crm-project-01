@@ -1,5 +1,15 @@
 function formatMoney(value) {
-  return Number(value).toFixed(2);
+  return Number(value).toLocaleString("en-PK", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+// Quantities are not money: 2, not 2.00 (fractional kg keeps decimals).
+function formatQuantity(value) {
+  return Number(value).toLocaleString("en-PK", {
+    maximumFractionDigits: 3,
+  });
 }
 export default function Receipt({ sale }) {
   return (
@@ -28,7 +38,7 @@ export default function Receipt({ sale }) {
         <div className="flex justify-between">
           <span>Date</span>
 
-          <span>{new Date(sale.createdAt).toLocaleDateString()}</span>
+          <span>{new Date(sale.soldAt || sale.createdAt).toLocaleDateString()}</span>
         </div>
 
         <div className="flex justify-between">
@@ -45,7 +55,8 @@ export default function Receipt({ sale }) {
           {sale.items.map((item) => (
             <div key={item.id} className="flex justify-between text-sm">
               <span>
-                {item.product.name} x {formatMoney(item.quantity)}
+                {item.product.name} x {formatQuantity(item.quantity)}
+                {item.unitName ? ` ${item.unitName}` : ""}
               </span>
 
               <span>Rs {formatMoney(item.lineTotal)}</span>

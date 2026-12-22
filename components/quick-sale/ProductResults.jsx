@@ -13,40 +13,68 @@ overflow-x-auto
 pb-2
 "
     >
-      {products.map((product) => (
-        <button
-          key={product.id}
-          onClick={() => onAdd(product)}
-          className="
+      {products.map((product) => {
+        const outOfStock =
+          product.trackStock &&
+          typeof product.stock === "number" &&
+          product.stock <= 0;
+
+        return (
+          <button
+            key={product.id}
+            onClick={() => onAdd(product)}
+            disabled={outOfStock}
+            className="
+min-h-[52px]
 min-w-[150px]
 rounded-md
 border
 border-border
 px-3
-py-2
+py-3
 text-left
 hover:border-primary
+disabled:cursor-not-allowed
+disabled:opacity-50
 "
-        >
-          <p
-            className="
+          >
+            <p
+              className="
 text-sm
 font-medium
 "
-          >
-            {product.name}
-          </p>
+            >
+              {product.name}
+            </p>
 
-          <p
-            className="
+            <p
+              className="
 text-xs
 text-text-secondary
 "
-          >
-            Rs {product.salePrice}
-          </p>
-        </button>
-      ))}
+            >
+              Rs {product.salePrice}
+            </p>
+
+            {product.trackStock && typeof product.stock === "number" && (
+              <p
+                className="
+text-xs
+font-medium
+"
+              >
+                {outOfStock ? (
+                  <span className="text-red-600">Out of stock</span>
+                ) : (
+                  <span className="text-green-600">
+                    Stock: {product.stock}
+                  </span>
+                )}
+              </p>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }

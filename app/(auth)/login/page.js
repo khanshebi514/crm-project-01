@@ -16,6 +16,12 @@ export default function LoginPage() {
           <LoginForm />
         </div>
 
+        <p className="mt-4 text-center text-sm">
+          <a href="/" className="text-text-secondary hover:text-text-primary">
+            ← Back to home
+          </a>
+        </p>
+
         <p className="mt-6 text-center text-sm text-text-secondary">
           New business?
           <a

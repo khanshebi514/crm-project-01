@@ -55,7 +55,7 @@ export default function Hero() {
             >
               {" "}
               Smarter
-            </span>
+            </span>{" "}
             With SAI
           </h1>
 

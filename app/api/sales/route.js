@@ -44,6 +44,8 @@ export async function POST(request) {
       paidAmount: body.paidAmount ?? 0,
 
       paymentMethod: body.paymentMethod ?? "CASH",
+
+      soldAt: body.soldAt ?? null,
     });
 
     return NextResponse.json({
@@ -61,13 +63,13 @@ export async function POST(request) {
       },
 
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }
 }
 
-export async function GET() {
+export async function GET(request) {
   try {
     const token = await getSessionCookie();
 
@@ -81,26 +83,62 @@ export async function GET() {
       permission: PERMISSIONS.SALE_VIEW,
     });
 
-    const sales = await prisma.sale.findMany({
-      where: {
-        tenantId: context.tenantId,
-      },
+    // Bounded (Speed Pass): this used to return EVERY sale with full
+    // items + payments. It now pages (default 50, max 200) and returns
+    // the light list shape the sales screens render — customer name
+    // and item count, not every line item.
+    const { searchParams } = new URL(request.url);
 
-      orderBy: {
-        createdAt: "desc",
-      },
+    const page = Math.max(1, Number(searchParams.get("page")) || 1);
 
-      include: {
-        items: true,
+    const limit = Math.min(
+      200,
 
-        payments: true,
-      },
-    });
+      Math.max(1, Number(searchParams.get("limit")) || 50),
+    );
+
+    const [sales, total] = await Promise.all([
+      prisma.sale.findMany({
+        where: {
+          tenantId: context.tenantId,
+        },
+
+        orderBy: {
+          createdAt: "desc",
+        },
+
+        skip: (page - 1) * limit,
+
+        take: limit,
+
+        include: {
+          customer: true,
+
+          _count: {
+            select: {
+              items: true,
+            },
+          },
+        },
+      }),
+
+      prisma.sale.count({
+        where: {
+          tenantId: context.tenantId,
+        },
+      }),
+    ]);
 
     return NextResponse.json({
       success: true,
 
       sales,
+
+      total,
+
+      page,
+
+      limit,
     });
   } catch (error) {
     return NextResponse.json(

@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# SAI Business Platform
 
-## Getting Started
+A SaaS business-management platform for shop owners: products, live
+inventory, sales (with receipts and khata), customers, suppliers, reports —
+plus offline mode with automatic sync, multi-tenant accounts with staff
+roles and permissions, and subscriptions paid via **JazzCash** or
+**Easypaisa**.
 
-First, run the development server:
+Live: https://crm-project-01-one.vercel.app/
+
+## Features
+
+- **Dashboard** — business overview, quick actions and a real low-stock
+  alert driven by live stock movements.
+- **Products & Inventory** — stock balances are computed from stock
+  movements (purchases, sales, returns, adjustments); low-stock and
+  out-of-stock tracking with per-product minimums; manual stock adjustments.
+- **Sales** — quick sale with live stock shown per product; sales cannot
+  exceed available stock for tracked products; receipts, partial payments
+  and customer dues (khata).
+- **Customers & Suppliers** — full records with opening balances, customer
+  ledger and payments, Excel export.
+- **Reports** — 7/30/90-day revenue, collections vs dues, daily chart, top
+  products and top customers.
+- **Excel import/export** for products and customers.
+- **Offline-first** — work offline and sync when back online; the sync API
+  is session-secured (an operation only syncs for the signed-in account and
+  its active business).
+- **Billing** — plan subscriptions (Starter ₨2,000/mo, Business ₨5,000/mo,
+  yearly = 10× monthly) paid through JazzCash / Easypay hosted checkout with
+  verified callbacks. Setup: [docs/BILLING_SETUP.md](docs/BILLING_SETUP.md).
+
+## Tech stack
+
+Next.js 16 (App Router) · React 19 · Prisma 7 + PostgreSQL · Tailwind
+CSS 4 · Dexie (offline IndexedDB) · argon2 password hashing · DB sessions.
+
+## Getting started
 
 ```bash
+npm install
+cp .env.example .env   # set DATABASE_URL and (optionally) payment keys
+npx prisma generate
+npx prisma migrate deploy   # or db push in development
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+- `npm run dev` — development server
+- `npm run build` — `prisma generate && next build`
+- `npm run start` — production server
+- `npm run lint` — ESLint
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project layout
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `app/` — pages and API routes (dashboard, auth, billing, public site)
+- `lib/` — domain services (`sales`, `inventory`, `suppliers`, `billing`,
+  `sync`, `security`, …); API routes stay thin and delegate here
+- `components/` — UI by area (dashboard, quick-sale, landing, ui kit)
+- `prisma/schema.prisma` — the full data model (~30 models)
+- `docs/` — setup guides, including JazzCash/Easypaisa billing

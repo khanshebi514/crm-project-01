@@ -1,6 +1,11 @@
 "use client";
 
-export default function SaleCart({ cart = [], onUpdateQuantity, onRemove }) {
+export default function SaleCart({
+  cart = [],
+  onUpdateQuantity,
+  onUpdateUnit,
+  onRemove,
+}) {
   const total = cart.reduce(
     (sum, item) => sum + item.salePrice * item.quantity,
     0,
@@ -43,78 +48,118 @@ export default function SaleCart({ cart = [], onUpdateQuantity, onRemove }) {
           </div>
         )}
 
-        {cart.map((item) => (
-          <div
-            key={item.id}
-            className="
+        {cart.map((item) => {
+          const stockInUnit =
+            item.trackStock && typeof item.stock === "number"
+              ? item.stock / (item.conversion || 1)
+              : null;
+
+          return (
+            <div
+              key={item.lineKey}
+              className="
               rounded-lg
               border
               border-border
               p-4
             "
-          >
-            <div
-              className="
+            >
+              <div
+                className="
                 flex
                 items-center
                 justify-between
               "
-            >
-              <div>
-                <p
-                  className="
+              >
+                <div>
+                  <p
+                    className="
                   font-medium
                   text-text-primary
                 "
-                >
-                  {item.name}
-                </p>
+                  >
+                    {item.name}
+                  </p>
 
-                <p
-                  className="
+                  <p
+                    className="
                   text-sm
                   text-text-secondary
                 "
-                >
-                  Rs {item.salePrice}
-                </p>
-              </div>
+                  >
+                    Rs {item.salePrice}
+                    {item.shortCode ? ` / ${item.shortCode}` : ""}
+                    {stockInUnit !== null &&
+                      ` · Stock ${Math.floor(stockInUnit * 100) / 100} ${item.shortCode || ""}`}
+                  </p>
+                </div>
 
-              <button
-                type="button"
-                onClick={() => onRemove(item.id)}
-                className="
+                <button
+                  type="button"
+                  onClick={() => onRemove(item.lineKey)}
+                  className="
+                  min-h-[40px]
+                  px-2
+                  py-1
                   text-sm
                   text-danger
                 "
-              >
-                Remove
-              </button>
-            </div>
+                >
+                  Remove
+                </button>
+              </div>
 
-            <div className="flex items-center gap-3">
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                value={item.quantity}
-                onChange={(e) => {
-                  const value = Number(e.target.value);
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value={item.quantity}
+                  onChange={(e) => {
+                    const value = Number(e.target.value);
 
-                  onUpdateQuantity(item.id, value);
-                }}
-                className="
+                    onUpdateQuantity(item.lineKey, value);
+                  }}
+                  className="
 w-24
 rounded-md
 border
 px-2
-py-1
+py-2
 text-center
 "
-              />
+                />
+
+                {item.units && item.units.length > 1 && (
+                  <select
+                    value={item.unitId ?? ""}
+                    onChange={(e) => onUpdateUnit(item.lineKey, e.target.value)}
+                    className="
+max-w-full
+rounded-md
+border
+px-2
+py-2
+text-sm
+"
+                  >
+                    {item.units.map((unit) => (
+                      <option key={unit.unitId ?? "base"} value={unit.unitId ?? ""}>
+                        {unit.unitName} — Rs {unit.sellingPrice}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                {(!item.units || item.units.length <= 1) && item.unitName && (
+                  <span className="text-sm text-text-secondary">
+                    {item.unitName}
+                  </span>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div

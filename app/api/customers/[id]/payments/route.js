@@ -32,6 +32,7 @@ export async function POST(request, { params }) {
 
     validatePaymentInput({
       amount: body.amount,
+      method: body.method || "CASH",
     });
 
     const payment = await createCustomerPayment({
@@ -62,7 +63,7 @@ export async function POST(request, { params }) {
       },
 
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }

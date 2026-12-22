@@ -193,6 +193,9 @@ model User {
   authSessions   AuthSession[]
   syncOperations SyncOperation[]
 
+  announcements          Announcement[]          @relation("AnnouncementAuthor")
+  announcementDismissals AnnouncementDismissal[]
+
   @@index([isActive])
   @@index([deletedAt])
 }
@@ -271,6 +274,7 @@ model Plan {
 
   planFeatures  PlanFeature[]
   subscriptions Subscription[]
+  purchasedInvoices SubscriptionInvoice[]
 
   @@index([isActive])
   @@index([deletedAt])
@@ -363,6 +367,12 @@ model SubscriptionInvoice {
 
   subscriptionId String
 
+  // The plan actually purchased in this checkout (plan-switch fix,
+  // 16 Dec 2026). Nullable only so pre-existing invoices stay valid;
+  // every new checkout writes it, and completePayment applies THIS
+  // plan + its billing interval, not the subscription's old plan.
+  planId String?
+
   invoiceNumber String @unique
 
   status InvoiceStatus @default(DRAFT)
@@ -383,10 +393,12 @@ model SubscriptionInvoice {
   updatedAt DateTime @updatedAt
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  plan         Plan?        @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   payments SubscriptionPayment[]
 
   @@index([subscriptionId])
+  @@index([planId])
   @@index([status])
   @@index([dueAt])
   @@index([createdAt])
@@ -593,6 +605,7 @@ model Customer {
   @@index([tenantId])
   @@index([tenantId, name])
   @@index([tenantId, phone])
+  @@index([tenantId, createdAt])
 }
 
 // ============================================================
@@ -816,8 +829,20 @@ model SaleItem {
 
   quantity Decimal @db.Decimal(18, 3)
 
+  // The unit the quantity was sold in (e.g. Dozen, Gram) and how many
+  // base units one of them equals. Stock movements always use base
+  // units: base quantity = quantity × conversion.
+  unitId     String?
+  unitName   String?
+  conversion Decimal @default(1) @db.Decimal(18, 3)
+
   // Snapshot of selling price at transaction time.
   unitPrice Decimal @db.Decimal(18, 2)
+
+  // Snapshot of purchase cost per SOLD unit at transaction time
+  // (MEDIUM #18 fix, 16 Dec 2026). Nullable: sales made before this
+  // column existed fall back to the product's current purchase price.
+  unitCost Decimal? @db.Decimal(18, 2)
 
   discount Decimal @default(0) @db.Decimal(18, 2)
 
@@ -978,4 +1003,44 @@ model SyncOperation {
   @@index([tenantId])
   @@index([userId])
   @@index([operationId])
+  @@index([tenantId, status])
+}
+
+// ============================================================
+// PLATFORM — ANNOUNCEMENTS (admin broadcasts to all users)
+// ============================================================
+
+model Announcement {
+  id String @id @default(cuid())
+
+  title   String
+  message String
+
+  isActive Boolean @default(true)
+
+  createdById String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdBy  User                    @relation("AnnouncementAuthor", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  dismissals AnnouncementDismissal[]
+
+  @@index([isActive, createdAt])
+  @@index([createdById])
+}
+
+model AnnouncementDismissal {
+  id String @id @default(cuid())
+
+  announcementId String
+  userId         String
+
+  createdAt DateTime @default(now())
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([announcementId, userId])
+  @@index([userId])
 }

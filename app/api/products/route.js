@@ -10,6 +10,72 @@ import { PERMISSIONS } from "@/lib/security/permissions";
 
 import { createProduct } from "@/lib/products/product-service";
 
+import { getProducts } from "@/lib/products/product-query";
+
+// Bounded list read (Speed Pass): powers the client cache-first
+// products screen. limit is clamped to 200 so this can never become
+// an unbounded full-table dump.
+export async function GET(request) {
+  try {
+    const token = await getSessionCookie();
+
+    const session = await resolveSession(token);
+
+    const context = await authorize({
+      authenticatedUserId: session.user.id,
+
+      activeTenantId: session.activeTenantId,
+
+      permission: PERMISSIONS.PRODUCT_VIEW,
+    });
+
+    const { searchParams } = new URL(request.url);
+
+    const page = Math.max(1, Number(searchParams.get("page")) || 1);
+
+    const limit = Math.min(
+      200,
+
+      Math.max(1, Number(searchParams.get("limit")) || 20),
+    );
+
+    const data = await getProducts({
+      tenantId: context.tenantId,
+
+      search: searchParams.get("q") || "",
+
+      categoryId: searchParams.get("categoryId") || null,
+
+      page,
+
+      limit,
+    });
+
+    return NextResponse.json({
+      success: true,
+
+      products: data.products,
+
+      total: data.total,
+
+      page: data.page,
+
+      limit: data.limit,
+    });
+  } catch (error) {
+    return NextResponse.json(
+      {
+        success: false,
+
+        message: error.message,
+      },
+      {
+        status: error.status || 400,
+      },
+    );
+  }
+}
+
 export async function POST(request) {
   try {
     const token = await getSessionCookie();
@@ -63,7 +129,7 @@ export async function POST(request) {
         message: error.message,
       },
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }

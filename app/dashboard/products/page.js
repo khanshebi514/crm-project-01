@@ -1,25 +1,21 @@
 import ProductForm from "@/components/products/ProductForm";
-import ProductList from "@/components/products/ProductList";
+import ProductsCacheList from "@/components/products/ProductsCacheList";
 import ProductExportButton from "@/components/products/ProductExportButton";
 import ProductImportButton from "@/components/products/ProductImportButton";
 
-import { getProductsServer } from "@/lib/products/product-page-query";
-
-export default async function ProductsPage() {
-  const data = await getProductsServer({
-    page: 1,
-    limit: 20,
-  });
-
+// Speed Pass: the product list is cache-first on the client
+// (ProductsCacheList) — this page no longer waits on a database query
+// per navigation. The form and export/import actions are unchanged.
+export default function ProductsPage() {
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6 p-4 sm:p-6">
       <div>
-        <div className="flex items-center justify-between mb-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">Products</h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <ProductExportButton />
             <ProductImportButton />
           </div>
@@ -32,7 +28,7 @@ export default async function ProductsPage() {
 
       <ProductForm />
 
-      <ProductList products={data.products} />
+      <ProductsCacheList />
     </div>
   );
 }

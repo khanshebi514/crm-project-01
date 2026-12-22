@@ -9,6 +9,7 @@ import { authorize } from "@/lib/security/authorize";
 import { PERMISSIONS } from "@/lib/security/permissions";
 
 import { getCustomersForExport } from "@/lib/customers/customer-export-query";
+import { toCsv } from "@/lib/spreadsheet/spreadsheet";
 
 export async function GET() {
   try {
@@ -74,15 +75,14 @@ export async function GET() {
       customer.status,
     ]);
 
-    const csv = [headers.join(","), ...rows.map((row) => row.join(","))].join(
-      "\n",
-    );
+    // LOW #29: quoted/escaped cells (+ BOM so Excel reads Urdu names).
+    const csv = "\uFEFF" + toCsv([headers, ...rows]);
 
     return new NextResponse(csv, {
       status: 200,
 
       headers: {
-        "Content-Type": "text/csv",
+        "Content-Type": "text/csv; charset=utf-8",
 
         "Content-Disposition": 'attachment; filename="SAI_Customers.csv"',
       },
@@ -98,7 +98,7 @@ export async function GET() {
       },
 
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }

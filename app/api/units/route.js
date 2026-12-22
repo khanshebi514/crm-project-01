@@ -39,7 +39,7 @@ export async function GET() {
         message: error.message,
       },
       {
-        status: 400,
+        status: error.status || 400,
       },
     );
   }

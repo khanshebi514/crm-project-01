@@ -5,6 +5,7 @@ import { getSessionCookie } from "@/lib/auth/cookies";
 import { resolveSession } from "@/lib/auth/auth";
 
 import { isPlatformAdmin } from "@/lib/auth/route-access";
+import prisma from "@/lib/db/prisma";
 
 export async function GET() {
   try {
@@ -20,6 +21,13 @@ export async function GET() {
 
     const admin = await isPlatformAdmin(session.user.id);
 
+    // Shops this user can switch between (TenantSwitcher UI, #42).
+    const memberships = await prisma.membership.findMany({
+      where: { userId: session.user.id, status: "ACTIVE" },
+      include: { tenant: { select: { id: true, name: true } } },
+      orderBy: { createdAt: "asc" },
+    });
+
     return NextResponse.json({
       authenticated: true,
 
@@ -34,6 +42,12 @@ export async function GET() {
       },
 
       activeTenantId: session.activeTenantId,
+
+      tenants: memberships.map((m) => ({
+        id: m.tenant.id,
+        name: m.tenant.name,
+        role: m.role,
+      })),
     });
   } catch (error) {
     return NextResponse.json(
@@ -43,7 +57,7 @@ export async function GET() {
         message: "Session invalid.",
       },
       {
-        status: 401,
+        status: error.status || 401,
       },
     );
   }

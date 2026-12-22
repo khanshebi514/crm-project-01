@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 
 import { useToast } from "@/context/ToastProvider";
 
+import { refreshCacheForSession } from "@/lib/offline/cache/cache-store";
+
 import CategorySelect from "./CategorySelect";
 import UnitSelect from "./UnitSelect";
 import ProductUnitManager from "./ProductUnitManager";
@@ -85,6 +87,10 @@ export default function ProductForm() {
       });
 
       setProductUnits([]);
+
+      // Speed Pass: refresh the local products cache so the
+      // cache-first list shows the new product immediately.
+      refreshCacheForSession("products");
 
       router.refresh();
     } catch (error) {

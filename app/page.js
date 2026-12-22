@@ -10,6 +10,8 @@ import WhySAI from "@/components/landing/WhySAI";
 
 import PricingPreview from "@/components/landing/PricingPreview";
 
+import Footer from "@/components/landing/Footer";
+
 export default function Home() {
   return (
     <>
@@ -24,6 +26,8 @@ export default function Home() {
       <WhySAI />
 
       <PricingPreview />
+
+      <Footer />
     </>
   );
 }

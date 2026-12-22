@@ -12,13 +12,13 @@ export default function CustomerSelector({ value, onChange }) {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!search.trim()) {
-      setCustomers([]);
-
-      return;
-    }
-
     const timer = setTimeout(async () => {
+      if (!search.trim()) {
+        setCustomers([]);
+
+        return;
+      }
+
       try {
         setLoading(true);
 
@@ -119,7 +119,13 @@ export default function CustomerSelector({ value, onChange }) {
                     font-medium
                     "
               >
-                Khata: Rs {Number(customer.openingBalance || 0).toFixed(2)}
+                {Number(customer.netKhata || 0) > 0 ? (
+                  <span className="text-red-600">
+                    Net Khata: Rs {Number(customer.netKhata).toFixed(2)} due
+                  </span>
+                ) : (
+                  <span className="text-green-600">Net Khata: Clear</span>
+                )}
               </div>
             </button>
           ))}
@@ -136,6 +142,22 @@ export default function CustomerSelector({ value, onChange }) {
             "
         >
           Selected Customer: <span className="font-semibold">{value.name}</span>
+          {typeof value.netKhata === "number" && (
+            <span className="ml-2">
+              · Net Khata:{" "}
+              <span
+                className={
+                  value.netKhata > 0
+                    ? "font-semibold text-red-600"
+                    : "font-semibold text-green-600"
+                }
+              >
+                {value.netKhata > 0
+                  ? `Rs ${value.netKhata.toFixed(2)} due`
+                  : "Clear"}
+              </span>
+            </span>
+          )}
         </div>
       )}
     </div>
